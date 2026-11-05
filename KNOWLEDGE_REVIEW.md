@@ -12,6 +12,8 @@ Agent Workspace 长期知识库入口。按主题拆分，避免所有知识堆�
 
 ## 已有条目
 
+- [06 · Promise 与常用 API](docs/knowledge/06-javascript-promises.md)：状态、all/allSettled/race/any、错误链、async/await、取消与事务的区别。
+
 - [05 · JavaScript 闭包](docs/knowledge/05-javascript-closures.md)：词法作用域、函数创建与执行、withAuth 参数来源、独立调用环境及自测。
 
 - [04 · 身份认证、会话与业务权限](docs/knowledge/04-authentication-sessions-and-authorization.md)：认证分工、数据库会话、文件职责、CLI 排错、注册登录验收和待实现的业务授权。

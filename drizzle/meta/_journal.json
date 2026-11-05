@@ -29,6 +29,13 @@
       "when": 1793778434529,
       "tag": "0003_add_task_owner",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1793858527013,
+      "tag": "0004_add_conversations_and_messages",
+      "breakpoints": true
     }
   ]
 }

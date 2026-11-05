@@ -1355,3 +1355,23 @@ Day 3 后续复盘：学习者正确回答 props 改变不会自动覆盖已有�
 
 - 学习者提供 migrate 启动日志后，导师直接只读核对实际数据库：tasks.user_id 为 text NOT NULL，外键关联 user.id 存在；迁移记录共 4 条，最新时间与 0003_add_task_owner journal 一致，确认已应用。
 - 不以驱动启动日志推断成功。下一步 listTasksPage 使用必传服务端 userId 限制列表与 count，所有调用入口同步传可信会话用户；详情及写入归属限制待接。
+
+### 2026-11-04 — 分页列表归属隔离 Review 与运行验证
+
+- 学习者修正调用顺序：任务列表 page 与 GET 均以可信 user.id 作为 listTasksPage 第一参数；列表和 count 共用用户条件，TypeScript 通过。
+- 导师使用两个临时账号和各一条临时任务完成 7 项实际检查：各自列表和 total 只含自己的任务、搜索另一用户专用标题返回 0、前端伪造创建 userId 与查询 userId 均不改变服务端身份归属、无会话仍为 401。
+- 测试记录、两个账号及会话已清理，未改原数据；本轮证明 API 列表及总数隔离，不宣称详情、PATCH/DELETE 或标题 Action 已限制归属。
+- 下一步 getTaskById 增加必传 userId 并与任务 ID 组合，详情正文和 metadata 统一传可信身份；React cache 参数须同时包含 userId 和 taskId。
+
+### 2026-11-05 — 详情与写操作归属限制
+
+- 已核对学习者完成 getTaskById(userId,id) 及 getVisibleTask 传 user.id，正文和 metadata 共用归属查询。
+- 导师补 PATCH、DELETE、标题 Action 同一条 SQL 中的任务 ID + 会话 user.id 条件，匹配不到沿用 404/失败状态；不接受客户端所有者。TypeScript、ESLint 通过。
+- 首次运行验证因开发服务未启动失败，测试未遗留数据；启动 npm dev 后双临时账号 7 项实测通过：他人 PATCH/DELETE 404，数据保持原值；他人详情为不存在且响应未包含任务标题；所有者详情可见、PATCH 200、DELETE 204 空正文。临时账号和任务已全部清理。
+- 标题 Action 的跨用户拒绝本轮仅代码检查，尚未运行验收；先前退出登录后拒绝不等同于跨用户验证。旧全量 listTasks 无调用但仍待清理。
+
+### 2026-11-05 — Promise API 与错误行为回顾
+
+- 应学习者要求新增知识条目 docs/knowledge/06-javascript-promises.md，涵盖四种组合方法、状态、静态/实例方法、async/await、取消及事务区别，澄清标准 Promise 无 once。
+- 本地基础示例验证 all/allSettled/race/any、业务失败值与 rejected、catch 恢复及 finally 透传/覆盖；不将示例检查记为学习者独立掌握。
+- 已纠正事务讲解歧义：同一 PostgreSQL 事务的 SQL 错误与被吞掉的 JavaScript 业务错误不同；Promise.all 不提供数据库回滚。

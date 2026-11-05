@@ -84,6 +84,15 @@ CLI 可以在不加载 db 的情况下生成表定义；重新生成时检查文
 
 ## 自测与资料
 
+### 2026-11-05：任务归属查询与写入条件
+
+- user_id 为 text NOT NULL 外键，匹配认证 user.id；新增任务使用服务端会话 user.id，忽略客户端伪造归属。
+- listTasksPage 必传 userId，列表与 count 共用归属条件；getTaskById 的缓存参数同时包含 userId、taskId，详情与 metadata 共用同一受限查询。
+- PATCH、DELETE、标题 Action 使用 and(eq(tasks.id, taskId), eq(tasks.userId, user.id))。把授权条件放在实际 SQL 中，不依赖前端隐藏按钮，也不依赖先查询再无条件修改。
+- 匹配不到返回既有 404/失败状态；他人的任务与不存在的任务使用相同外部结果，不额外泄露是否存在。
+- 双临时用户实测确认：他人 PATCH/DELETE 被拒且数据库未变化，详情正文及动态标题不含他人任务标题；所有者仍可访问、修改、删除。测试数据已清理。
+- 标题 Action 跨用户提交仍待运行验收；此前的未登录拒绝测试不替代跨用户测试。旧未调用的全量 listTasks 仍待清理，不宣称所有潜在查询入口均已收敛。
+
 ### 2026-11-04：页面、metadata 与 Action 认证补齐
 
 - 列表页已有认证。详情 page 与 generateMetadata 共用 getVisibleTask：先验证会话，未登录 redirect，再校验 UUID 并查询任务。动态元信息同样可能暴露数据，不能漏掉。
