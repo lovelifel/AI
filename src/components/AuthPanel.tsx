@@ -4,7 +4,12 @@ import { useRef, useState } from "react";
 import { authClient } from "@/lib/auth-client";
 
 export default function AuthPanel() {
-  const { data: session, isPending, error: sessionError, refetch } = authClient.useSession();
+  const {
+    data: session,
+    isPending,
+    error: sessionError,
+    refetch,
+  } = authClient.useSession();
   const [mode, setMode] = useState<"login" | "register">("login");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -25,9 +30,14 @@ export default function AuthPanel() {
     setError("");
     setMessage("");
     try {
-      const result = mode === "register"
-        ? await authClient.signUp.email({ name: name.trim(), email: email.trim(), password })
-        : await authClient.signIn.email({ email: email.trim(), password });
+      const result =
+        mode === "register"
+          ? await authClient.signUp.email({
+              name: name.trim(),
+              email: email.trim(),
+              password,
+            })
+          : await authClient.signIn.email({ email: email.trim(), password });
       if (result.error) {
         setError(result.error.message || "认证失败，请检查输入后重试");
         return;
@@ -72,39 +82,124 @@ export default function AuthPanel() {
 
   return (
     <section className="mt-4 flex flex-col gap-4">
-      {isPending ? <p role="status">正在读取登录状态…</p> : sessionError ? (
+      {isPending ? (
+        <p role="status">正在读取登录状态…</p>
+      ) : sessionError ? (
         <div>
           <p role="alert">读取登录状态失败，请重试。</p>
-          <button type="button" className={buttonClass} onClick={() => void refetch()}>重新读取</button>
+          <button
+            type="button"
+            className={buttonClass}
+            onClick={() => void refetch()}
+          >
+            重新读取
+          </button>
         </div>
       ) : session ? (
         <div className="flex flex-col gap-3">
           <h2>当前已登录</h2>
           <p>姓名：{session.user.name}</p>
           <p>邮箱：{session.user.email}</p>
-          <button type="button" className={buttonClass} disabled={pending} onClick={() => void signOut()}>
+          <button
+            type="button"
+            className={buttonClass}
+            disabled={pending}
+            onClick={() => void signOut()}
+          >
             {pending ? "退出中…" : "退出登录"}
           </button>
         </div>
       ) : (
         <>
           <div className="flex gap-3">
-            <button type="button" className={buttonClass} aria-pressed={mode === "login"} disabled={pending} onClick={() => { setMode("login"); setPassword(""); setError(""); setMessage(""); }}>登录</button>
-            <button type="button" className={buttonClass} aria-pressed={mode === "register"} disabled={pending} onClick={() => { setMode("register"); setPassword(""); setError(""); setMessage(""); }}>注册</button>
+            <button
+              type="button"
+              className={buttonClass}
+              aria-pressed={mode === "login"}
+              disabled={pending}
+              onClick={() => {
+                setMode("login");
+                setPassword("");
+                setError("");
+                setMessage("");
+              }}
+            >
+              登录
+            </button>
+            <button
+              type="button"
+              className={buttonClass}
+              aria-pressed={mode === "register"}
+              disabled={pending}
+              onClick={() => {
+                setMode("register");
+                setPassword("");
+                setError("");
+                setMessage("");
+              }}
+            >
+              注册
+            </button>
           </div>
           <h2>{mode === "register" ? "注册账号" : "登录账号"}</h2>
-          <form className="flex flex-col gap-3" onSubmit={(event) => { event.preventDefault(); void submit(); }}>
+          <form
+            className="flex flex-col gap-3"
+            onSubmit={(event) => {
+              event.preventDefault();
+              void submit();
+            }}
+          >
             {mode === "register" && (
               <>
                 <label htmlFor="auth-name">姓名</label>
-                <input id="auth-name" name="name" autoComplete="name" className={inputClass} required maxLength={100} readOnly={pending} value={name} onChange={(event) => setName(event.target.value)} />
+                <input
+                  id="auth-name"
+                  name="name"
+                  autoComplete="name"
+                  className={inputClass}
+                  required
+                  maxLength={100}
+                  readOnly={pending}
+                  value={name}
+                  onChange={(event) => setName(event.target.value)}
+                />
               </>
             )}
             <label htmlFor="auth-email">邮箱</label>
-            <input id="auth-email" name="email" type="email" autoComplete="email" className={inputClass} required readOnly={pending} value={email} onChange={(event) => setEmail(event.target.value)} />
+            <input
+              id="auth-email"
+              name="email"
+              type="email"
+              autoComplete="email"
+              className={inputClass}
+              required
+              readOnly={pending}
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
+            />
             <label htmlFor="auth-password">密码</label>
-            <input id="auth-password" name="password" type="password" autoComplete={mode === "register" ? "new-password" : "current-password"} className={inputClass} required minLength={mode === "register" ? 8 : undefined} maxLength={128} readOnly={pending} value={password} onChange={(event) => setPassword(event.target.value)} />
-            <button type="submit" disabled={pending} className={buttonClass}>{pending ? "提交中…" : mode === "register" ? "创建账号" : "登录账号"}</button>
+            <input
+              id="auth-password"
+              name="password"
+              type="password"
+              autoComplete={
+                mode === "register" ? "new-password" : "current-password"
+              }
+              className={inputClass}
+              required
+              minLength={mode === "register" ? 8 : undefined}
+              maxLength={128}
+              readOnly={pending}
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+            />
+            <button type="submit" disabled={pending} className={buttonClass}>
+              {pending
+                ? "提交中…"
+                : mode === "register"
+                  ? "创建账号"
+                  : "登录账号"}
+            </button>
           </form>
         </>
       )}

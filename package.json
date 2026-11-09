@@ -9,7 +9,10 @@
     "lint": "eslint"
   },
   "dependencies": {
+    "@ai-sdk/openai-compatible": "^3.0.85",
+    "@ai-sdk/react": "^4.0.167",
     "@better-auth/drizzle-adapter": "^1.7.15",
+    "ai": "^7.0.163",
     "better-auth": "^1.7.15",
     "drizzle-orm": "^0.45.4",
     "next": "16.4.2",

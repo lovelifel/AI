@@ -36,6 +36,13 @@
       "when": 1793858527013,
       "tag": "0004_add_conversations_and_messages",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1793931841208,
+      "tag": "0005_remove_tasks",
+      "breakpoints": true
     }
   ]
 }

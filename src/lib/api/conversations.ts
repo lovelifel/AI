@@ -61,11 +61,3 @@ export async function getMessages(id: string, signal?: AbortSignal) {
   return result.messages;
 }
 
-export async function sendMessage(id: string, content: string) {
-  const result = await request(messagesPath(id), z.object({ message: messageSchema }), {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ content }),
-  });
-  return result.message;
-}
