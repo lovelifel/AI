@@ -12,7 +12,7 @@ import {
 } from "@/lib/api/conversations";
 import type { Conversation } from "@/lib/api/conversations";
 import { useChat } from "@ai-sdk/react";
-import { DefaultChatTransport } from "ai";
+import { DefaultChatTransport, isToolUIPart, validateUIMessages } from "ai";
 
 const field =
   "w-full rounded-xl border border-zinc-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 dark:border-zinc-700 dark:bg-zinc-900";
@@ -267,29 +267,39 @@ function MessagePane({
   const [sendError, setSendError] = useState("");
   const [reload, setReload] = useState(0);
   const transport = useMemo(
-    () => new DefaultChatTransport({
-      api: `/api/conversations/${encodeURIComponent(conversation.id)}/messages`,
-      prepareSendMessagesRequest({ messages }) {
-        const content = messages.at(-1)?.parts
-          .map((part) => part.type === "text" ? part.text : "")
-          .join("");
-        return { body: { content } };
-      },
-    }),
+    () =>
+      new DefaultChatTransport({
+        api: `/api/conversations/${encodeURIComponent(conversation.id)}/messages`,
+        prepareSendMessagesRequest({ messages }) {
+          const content = messages
+            .at(-1)
+            ?.parts.map((part) => (part.type === "text" ? part.text : ""))
+            .join("");
+          return { body: { content } };
+        },
+      }),
     [conversation.id],
   );
-  const { messages, setMessages, sendMessage, error, stop } = useChat({ transport });
+  const { messages, setMessages, sendMessage, error, stop } = useChat({
+    transport,
+  });
 
   useEffect(() => {
     const controller = new AbortController();
     getMessages(conversation.id, controller.signal)
-      .then((result) => {
+      .then(async (result) => {
         if (controller.signal.aborted) return;
-        setMessages(result.map(({ id, role, content }) => ({
+        const historyMessages = result.map(({ id, role, content, toolCalls }) => ({
           id,
           role,
-          parts: [{ type: "text", text: content }],
-        })));
+          parts: [...toolCalls, { type: "text", text: content }],
+        }));
+        const validatedMessages = historyMessages.length
+          ? await validateUIMessages({ messages: historyMessages })
+          : [];
+        if (controller.signal.aborted) return;
+
+        setMessages(validatedMessages);
         setHistoryLoaded(true);
       })
       .catch((error: unknown) => {
@@ -319,10 +329,10 @@ function MessagePane({
 
   return (
     <section
-      className={`${panel} flex min-h-[28rem] min-w-0 flex-col md:min-h-0`}
+      className={`${panel} flex min-h-112 min-w-0 flex-col md:min-h-0`}
       aria-label="聊天记录"
     >
-      <h2 className="shrink-0 break-words border-b border-zinc-200 px-5 py-4 text-lg font-semibold dark:border-zinc-800">
+      <h2 className="shrink-0 wrap-break-word border-b border-zinc-200 px-5 py-4 text-lg font-semibold dark:border-zinc-800">
         {conversation.title}
       </h2>
       <div className="min-h-0 flex-1 overflow-y-auto p-5">
@@ -358,18 +368,73 @@ function MessagePane({
                   {role === "user" ? "你" : "助手"}
                 </span>
                 {parts.map((part, index) => {
-                  if (role === "assistant" && part.type === "reasoning" && part.text.trim()) {
+                  if (
+                    role === "assistant" &&
+                    part.type === "reasoning" &&
+                    part.text.trim()
+                  ) {
                     return (
-                      <details key={index} className="my-2 rounded-lg border border-zinc-300 px-3 py-2 text-sm dark:border-zinc-700">
-                        <summary className="cursor-pointer font-medium">思考过程</summary>
-                        <p className="mt-2 whitespace-pre-wrap wrap-anywhere">{part.text}</p>
+                      <details
+                        key={index}
+                        className="my-2 rounded-lg border border-zinc-300 px-3 py-2 text-sm dark:border-zinc-700"
+                      >
+                        <summary className="cursor-pointer font-medium">
+                          思考过程
+                        </summary>
+                        <p className="mt-2 whitespace-pre-wrap wrap-anywhere">
+                          {part.text}
+                        </p>
                       </details>
+                    );
+                  }
+
+                  if (
+                    role === "assistant" &&
+                    isToolUIPart(part) &&
+                    part.state === "output-error"
+                  ) {
+                    return (
+                      <p
+                        key={part.toolCallId}
+                        className="my-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800 dark:border-red-900 dark:bg-red-950/50 dark:text-red-200"
+                      >
+                        工具执行失败
+                      </p>
+                    );
+                  }
+
+                  if (
+                    role === "assistant" &&
+                    part.type === "tool-getBeijingTime" &&
+                    part.state === "output-available"
+                  ) {
+                    const { output } = part;
+                    if (
+                      typeof output !== "object" ||
+                      output === null ||
+                      !("time" in output) ||
+                      typeof output.time !== "string"
+                    ) {
+                      return null;
+                    }
+
+                    return (
+                      <div
+                        key={part.toolCallId}
+                        className="my-2 flex flex-wrap items-center gap-2 rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-2 text-sm text-indigo-950 dark:border-indigo-900 dark:bg-indigo-950/50 dark:text-indigo-100"
+                      >
+                        <span className="font-medium">查询北京时间</span>
+                        <span className="tabular-nums">{output.time}</span>
+                      </div>
                     );
                   }
 
                   if (part.type === "text") {
                     return (
-                      <p key={index} className="whitespace-pre-wrap break-words">
+                      <p
+                        key={index}
+                        className="whitespace-pre-wrap wrap-break-word"
+                      >
                         {part.text}
                       </p>
                     );
@@ -399,10 +464,16 @@ function MessagePane({
           onChange={(event) => setContent(event.target.value)}
           disabled={pending}
         />
-        {(sendError || error) && <p role="alert">{sendError || error?.message}</p>}
+        {(sendError || error) && (
+          <p role="alert">{sendError || error?.message}</p>
+        )}
         <div className="flex justify-end">
           {pending ? (
-            <button type="button" className={button} onClick={() => void stop()}>
+            <button
+              type="button"
+              className={button}
+              onClick={() => void stop()}
+            >
               停止生成
             </button>
           ) : (

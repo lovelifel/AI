@@ -43,6 +43,13 @@
       "when": 1793931841208,
       "tag": "0005_remove_tasks",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1794203824914,
+      "tag": "0006_add_message_tool_calls",
+      "breakpoints": true
     }
   ]
 }

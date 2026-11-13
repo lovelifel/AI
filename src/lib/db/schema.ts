@@ -5,6 +5,7 @@ import {
   timestamp,
   pgEnum,
   text,
+  jsonb,
 } from "drizzle-orm/pg-core";
 import { user } from "./auth-schema";
 
@@ -30,4 +31,5 @@ export const messages = pgTable("messages", {
   conversationId: uuid("conversation_id")
     .notNull()
     .references(() => conversations.id),
+  toolCalls: jsonb("tool_calls").notNull().default([]),
 });
