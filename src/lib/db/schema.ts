@@ -32,4 +32,5 @@ export const messages = pgTable("messages", {
     .notNull()
     .references(() => conversations.id),
   toolCalls: jsonb("tool_calls").notNull().default([]),
+  sources: jsonb("sources").notNull().default([]),
 });

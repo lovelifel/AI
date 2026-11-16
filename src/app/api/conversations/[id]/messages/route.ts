@@ -5,8 +5,7 @@ import { conversations, messages } from "@/lib/db/schema";
 import { withAuth } from "@/lib/server/api-auth";
 import { stepCountIs, streamText, tool, isToolUIPart } from "ai";
 import { arkModel } from "@/lib/server/ark-model";
-import { readFile } from "node:fs/promises";
-import { join } from "node:path";
+import { searchKnowledge } from "@/lib/server/knowledge-search";
 
 type MessageRouteContext = { params: Promise<{ id: string }> };
 
@@ -25,23 +24,8 @@ const messageFields = {
   role: messages.role,
   createdAt: messages.createdAt,
   toolCalls: messages.toolCalls,
+  sources: messages.sources,
 };
-
-const knowledgeRules = [
-  {
-    fileName: "05-javascript-closures.md",
-    keyword: "词法作用域",
-    matchesQuestion: (question: string) =>
-      question.includes("词法作用域") ||
-      (question.includes("外部变量") && question.includes("定义")),
-  },
-  {
-    fileName: "06-javascript-promises.md",
-    keyword: "Promise.allSettled",
-    matchesQuestion: (question: string) =>
-      question.includes("Promise.allSettled"),
-  },
-];
 
 async function findOwnedConversation(id: string, userId: string) {
   const [conversation] = await db
@@ -124,33 +108,21 @@ export const POST = withAuth(
       .orderBy(asc(messages.createdAt), asc(messages.id));
 
     const question = input.data.content;
-    const matchedRules = knowledgeRules.filter((rule) =>
-      rule.matchesQuestion(question),
-    );
-    const matchesByFile = await Promise.all(
-      matchedRules.map(async ({ fileName, keyword }) => {
-        const filePath = join(process.cwd(), "docs", "knowledge", fileName);
-        const markdown = await readFile(filePath, "utf8");
-        return markdown
-          .split(/(?=^## )/m)
-          .filter((section) => section.includes(keyword))
-          .map((section) => ({ fileName, section }));
-      }),
-    );
-    const matches = matchesByFile.flat();
-    const referenceText = matches
-      .map(({ fileName, section }) => `来源：${fileName}\n${section.trim()}`)
-      .join("\n\n");
+    const matches = await searchKnowledge(question);
 
-    if (matches.length > 0) {
-      console.log(
-        "命中章节",
-        matches.map(({ fileName, section }) => ({
-          fileName,
-          heading: section.split("\n")[0].trim(),
-        })),
-      );
-    }
+    const minimumScore = 0.4;
+    const relevantMatches = matches
+      .filter(({ score }) => score >= minimumScore)
+      .slice(0, 2);
+
+    const referenceText = relevantMatches
+      .map(({ fileName, content }) => `来源：${fileName}\n${content}`)
+      .join("\n\n");
+    const sources = relevantMatches.map(({ fileName, heading, score }) => ({
+      fileName,
+      heading,
+      score,
+    }));
     const result = streamText({
       model: arkModel,
       messages: history,
@@ -247,6 +219,7 @@ export const POST = withAuth(
           content,
           role: "assistant",
           toolCalls: toolParts,
+          sources,
         });
       },
     });

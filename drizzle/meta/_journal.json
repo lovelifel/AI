@@ -50,6 +50,13 @@
       "when": 1794203824914,
       "tag": "0006_add_message_tool_calls",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1794559027007,
+      "tag": "0007_add_message_sources",
+      "breakpoints": true
     }
   ]
 }

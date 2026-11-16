@@ -12,6 +12,15 @@ const messageSchema = z.object({
   role: z.enum(["user", "assistant"]),
   createdAt: z.iso.datetime(),
   toolCalls: z.array(z.unknown()).default([]),
+  sources: z
+    .array(
+      z.object({
+        fileName: z.string(),
+        heading: z.string(),
+        score: z.number(),
+      }),
+    )
+    .default([]),
 });
 
 const errorSchema = z.object({ error: z.string() });
