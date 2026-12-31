@@ -289,11 +289,14 @@ function MessagePane({
     getMessages(conversation.id, controller.signal)
       .then(async (result) => {
         if (controller.signal.aborted) return;
-        const historyMessages = result.map(({ id, role, content, toolCalls }) => ({
-          id,
-          role,
-          parts: [...toolCalls, { type: "text", text: content }],
-        }));
+        const historyMessages = result.map(
+          ({ id, role, content, toolCalls, sources }) => ({
+            id,
+            role,
+            parts: [...toolCalls, { type: "text", text: content }],
+            metadata: { sources },
+          }),
+        );
         const validatedMessages = historyMessages.length
           ? await validateUIMessages({ messages: historyMessages })
           : [];
